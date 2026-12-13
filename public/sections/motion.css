@@ -17,7 +17,6 @@
   .art img{animation:dim .5s ease-out backwards}
   .art img:nth-child(even){animation-delay:.1s}
   #drawer:popover-open{--edge:100%;animation:slideMenu .24s cubic-bezier(.2,.8,.2,1)}
-  html[dir=ltr] #drawer{--edge:-100%}
   dialog[open]{animation:arrive .2s ease-out}
   dialog[open]::backdrop,#drawer:popover-open::backdrop{animation:dim .2s ease-out}
 }

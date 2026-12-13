@@ -6,6 +6,7 @@ function header(){
   const menu=t('القائمة الرئيسية','Main menu');
   $('header').innerHTML=`
     <div class="strip"><div class="wrap bar">
+      <a class="dashboard-link" href="#admin">${icon("layout-grid")}${t("لوحة التحكم","Dashboard")}</a>
       ${link('track','truck')}${link('contact','phone')}
       <button id="lang" lang="${en?'ar':'en'}">${icon('globe')}${language}</button>
       <select id="currency" aria-label="${t('العملة','Currency')}" title="1 USD = 3.75 SAR"><option>SAR</option><option ${state.usd?'selected':''}>USD</option></select>
