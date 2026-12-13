@@ -1,0 +1,3 @@
+.discount{inset-inline-start:22px;inset-inline-end:auto;background:#b73740;color:white;border-radius:10px;padding:5px 8px;font-size:14px}
+del{font-size:13px;color:#77877f;font-weight:500}
+@media(max-width:700px){.discount{inset-inline-start:14px;inset-inline-end:auto;font-size:12px}}

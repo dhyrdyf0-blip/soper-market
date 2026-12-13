@@ -1,0 +1,40 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: market
+      MYSQL_USER: market
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - data:/var/lib/mysql
+      - ./schema.sql:/docker-entrypoint-initdb.d/market.sql:ro
+      - ./payments.sql:/docker-entrypoint-initdb.d/payments.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h127.0.0.1 -umarket market -e 'SELECT id FROM products LIMIT 1'"]
+      interval: 3s
+      retries: 40
+      timeout: 5s
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD}
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      WA_TOKEN: ${WA_TOKEN:-}
+      WA_PHONE_ID: ${WA_PHONE_ID:-}
+      WA_TO: ${WA_TO:-}
+      WA_TEMPLATE: ${WA_TEMPLATE:-}
+      WA_LANGUAGE: ${WA_LANGUAGE:-ar}
+      WA_VERSION: ${WA_VERSION:-v23.0}
+    volumes:
+      - ./public:/app/public:ro
+      - ./api.php:/app/api.php:ro
+      - ./notifications.php:/app/notifications.php:ro
+    ports:
+      - "127.0.0.1:8080:8000"
+volumes:
+  data:

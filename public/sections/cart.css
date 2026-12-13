@@ -1,0 +1,6 @@
+.line{border-bottom:1px solid var(--line);padding:12px 0}
+.line img{width:48px}
+.line .controls{margin-right:auto}
+#checkout{width:100%;margin-top:22px}
+@media(max-width:700px){.line img{width:32px}}
+dialog .pay{width:100%;padding:10px 0;flex-wrap:wrap;background:none;color:inherit}#online{width:100%}#purchase input{min-width:0}

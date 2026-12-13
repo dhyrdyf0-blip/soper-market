@@ -1,0 +1,44 @@
+header{border-bottom:1px solid var(--line);padding:18px 0}
+.logo{font-size:36px;font-weight:900;color:var(--green)}
+.logo img{width:48px}
+#count{background:#ffde79;color:var(--ink);border-radius:50%;min-width:25px;line-height:25px}
+header{padding:0}
+.strip{background:#103f34;color:white;font-size:14px}
+.strip .bar,.links,footer{display:flex;align-items:center;justify-content:flex-start;gap:24px}
+.strip button:hover{color:#ffde79}
+.strip i{width:17px;height:17px}
+#lang{margin-inline-start:auto}
+#currency{background:transparent;color:inherit;border:0;padding:4px}
+.primary{padding:16px 0;gap:22px}
+#search{display:flex;align-items:center;background:#f2f6f4;color:#587267;padding:12px 16px;gap:10px;border-radius:14px;flex:1}
+.primary [data-action=cart]{background:#087855;color:white;padding:11px 15px}
+.links{border-top:1px solid var(--line);padding:6px 0}
+@media(max-width:960px){.primary button span{display:none}}
+@media(max-width:960px){.primary{gap:12px}}
+@media(max-width:700px){.strip .bar,.links,footer{gap:8px;font-size:13px}}
+@media(max-width:700px){.strip button{padding:8px 0}}
+@media(max-width:700px){.strip [data-action] i,#lang i{display:none}}
+@media(max-width:700px){#search{order:4;flex-basis:100%}}
+@media(max-width:700px){.logo{font-size:28px;margin-inline-end:auto}}
+@media(max-width:700px){.logo img{width:36px}}
+@media(max-width:700px){.primary{gap:9px;padding:10px 0}}
+@media(max-width:700px){.primary [data-action=cart]{padding:7px 10px}}
+@media(max-width:700px){.links{justify-content:space-between;font-size:14px}}
+#hamburger{background:#e6f6ee;color:#086449;width:40px;height:40px;flex:none;border-radius:12px}
+#lang{background:#ffffff17;padding:5px 10px;border-radius:9px}
+#drawer{margin:0;inset:0;inset-inline-end:auto;width:min(330px,88vw);height:100dvh;max-height:none;border:0;padding:20px;color:var(--ink);background:white}
+#drawer::backdrop{background:#061f1970}
+.night #drawer{background:#18332b}
+#drawer .bar button{font:28px Arial;width:40px}
+#drawer>button{width:100%;justify-content:flex-start;gap:14px;padding:15px 10px}
+#drawer>button:hover{background:#08785518}
+#menu-language{border-top:1px solid var(--line);margin-top:12px}
+@media(max-width:480px){
+  .strip [data-action=contact]{display:none}
+  .primary .logo img{display:none}
+}
+@media(max-width:360px){.primary [data-action=likes]{display:none}}
+.primary .logo img.wordmark{display:block;width:clamp(92px,12vw,142px);height:auto}
+footer .wordmark{width:92px;vertical-align:middle}
+.night .wordmark{background:#f6fff7;border-radius:9px;padding:4px}
+@media(max-width:375px){.primary .logo img.wordmark{width:78px}}

@@ -1,0 +1,30 @@
+#notice{
+  position:fixed;z-index:5;inset-inline:0;margin:auto;bottom:max(20px,env(safe-area-inset-bottom));
+  width:fit-content;max-width:90vw;background:var(--ink);color:white;
+  padding:13px 22px;border-radius:16px;box-shadow:0 8px 30px #001c1928;
+  font-weight:700;pointer-events:none;opacity:0;transform:translateY(12px)
+}
+.night #notice{color:#103f34}
+#notice.visible{opacity:1;transform:none}
+#search:focus-within{box-shadow:0 0 0 3px #38b88c66}
+@keyframes arrive{from{opacity:0;transform:translateY(12px)}}
+@keyframes slideMenu{from{transform:translateX(var(--edge))}}
+@keyframes dim{from{opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+  #notice,article,.cta,#search,button{transition:transform .18s ease,box-shadow .18s ease,opacity .18s ease,background-color .18s ease}
+  button:active,.cta:active{transform:scale(.95)}
+  .hero>div:first-child{animation:arrive .36s ease-out}
+  .art img{animation:dim .5s ease-out backwards}
+  .art img:nth-child(even){animation-delay:.1s}
+  #drawer:popover-open{--edge:100%;animation:slideMenu .24s cubic-bezier(.2,.8,.2,1)}
+  html[dir=ltr] #drawer{--edge:-100%}
+  dialog[open]{animation:arrive .2s ease-out}
+  dialog[open]::backdrop,#drawer:popover-open::backdrop{animation:dim .2s ease-out}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  article:hover{transform:translateY(-4px);box-shadow:0 12px 28px #103f341a}
+  .cta:hover{transform:translateY(-2px)}
+}
+@media(prefers-reduced-motion:reduce){
+  :root{scroll-behavior:auto}
+}

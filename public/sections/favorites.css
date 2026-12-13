@@ -1,0 +1,2 @@
+.heart{background:white;color:#47685e;padding:8px;border-radius:50%}
+.heart[aria-pressed=true]{background:#d34149;color:white}
