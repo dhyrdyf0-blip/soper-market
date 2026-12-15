@@ -154,3 +154,86 @@
 .product-hover{display:none;position:absolute;inset-inline:8px;inset-block-start:48px;z-index:2;pointer-events:none;padding:10px;border:1px solid var(--edge);border-radius:10px;background:var(--paper);overflow-wrap:anywhere;max-height:8em;overflow:hidden}
 @media(hover:hover){.product:hover .product-hover,.product:focus-within .product-hover{display:block}}
 .storefront .product .choose-weight{width:100%;padding:5px;font-size:.81rem}
+
+/* Storefront selects: shared trigger styling and a native themed picker where supported. */
+.storefront select:is(#currency,#branch,#sort):not([multiple]){
+  --select-stroke:#315e4e;
+  --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23315e4e' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  appearance:none;
+  background-image:var(--select-arrow);
+  background-repeat:no-repeat;
+  background-size:14px;
+  background-position:left 10px center;
+  border:1px solid var(--edge);
+  border-radius:10px;
+  min-height:40px;
+  padding:7px 10px 7px 32px;
+  color:var(--select-stroke);
+  background-color:var(--paper);
+  font-weight:700;
+  white-space:nowrap;
+}
+.storefront[dir=ltr] select:is(#currency,#branch,#sort):not([multiple]),
+:root[dir=ltr] .storefront select:is(#currency,#branch,#sort):not([multiple]){
+  background-position:right 10px center;
+  padding:7px 32px 7px 10px;
+}
+.storefront.dark select:is(#currency,#branch,#sort):not([multiple]), .storefront .utility select#currency{
+  --select-stroke:#f0fff6;
+  --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23f0fff6' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.storefront .utility select#currency{
+  border:1px solid #ffffff55;
+  max-width:none;
+  background-color:#ffffff17;
+  color:#f0fff6;
+  min-height:34px;
+  font-size:13px;
+  font-variant-numeric:tabular-nums;
+}
+.storefront select:is(#currency,#branch,#sort):not([multiple]):hover{border-color:var(--accent)}
+@supports (appearance:base-select) and selector(::picker(select)){
+  .storefront select:is(#currency,#branch,#sort):not([multiple]),
+  .storefront select:is(#currency,#branch,#sort):not([multiple])::picker(select){appearance:base-select}
+  .storefront select:is(#currency,#branch,#sort):not([multiple]){
+    background-image:none;
+    padding:7px 10px;
+    gap:8px;
+    align-items:center;
+  }
+  :root[dir=ltr] .storefront select:is(#currency,#branch,#sort):not([multiple]){padding:7px 10px}
+  .storefront select:is(#currency,#branch,#sort):not([multiple])::picker-icon{
+    color:var(--select-stroke);
+    flex:none;
+  }
+  .storefront select:is(#currency,#branch,#sort):not([multiple]):open::picker-icon{transform:rotate(180deg)}
+  .storefront select:is(#currency,#branch,#sort):not([multiple])::picker(select){
+    margin-block:5px;
+    padding:4px;
+    border:1px solid var(--edge);
+    border-radius:12px;
+    background:var(--paper);
+    color:var(--accent);
+    box-shadow:0 10px 28px #073f3430;
+    max-inline-size:min(21rem,calc(100vw - 24px));
+    max-block-size:min(16rem,50vh);
+    overflow:auto;
+  }
+  .storefront select:is(#currency,#branch,#sort):not([multiple]) option{
+    gap:8px;
+    padding:9px 10px;
+    border-radius:8px;
+    color:inherit;
+    background:transparent;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  .storefront select:is(#currency,#branch,#sort):not([multiple]) option:is(:checked,:hover,:focus-visible){
+    color:var(--accent);
+    background:var(--wash);
+  }
+  .storefront select:is(#currency,#branch,#sort):not([multiple]) option:checked{font-weight:800}
+}
+@media(forced-colors:active){
+  .storefront select:is(#currency,#branch,#sort):not([multiple]){appearance:auto;background-image:none;border-color:ButtonText}
+}
