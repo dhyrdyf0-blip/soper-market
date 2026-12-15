@@ -1,1 +1,1 @@
-<?php require '/app/market.php';
+<?php require dirname(__DIR__,2).'/market.php';

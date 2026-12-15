@@ -50,7 +50,8 @@ function refill($r){
   q('UPDATE goods SET stock=stock+? WHERE id=? AND branch=?',$l['qty'],$l['id'],$b);
 }
 try{
- $db=new PDO('mysql:host=db;dbname=market;charset=utf8mb4','market',getenv('DB_PASSWORD'),[PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
+require __DIR__.'/commerce/database.php';
+$db=marketDatabase();
  $db->exec("SET time_zone='".date('P')."'");
  $post=$_SERVER['REQUEST_METHOD']==='POST';
  $in=$post?json_decode(file_get_contents('php://input'),true):$_GET;
@@ -99,7 +100,7 @@ try{
   $unit=choice('unit',['كجم','قطعة','عبوة','كرتونة']);
   $stock=num('stock',0,1000);
   guard($unit==='كجم'||$stock%1000===0);
-  $pic=txt('image',60);guard(preg_match('/^[a-z_]+$/D',$pic)&&is_file("/app/public/$pic.png"));
+  $pic=txt('image',60);guard(preg_match('/^[a-z_]+$/D',$pic)&&is_file(__DIR__."/public/$pic.png"));
   q('INSERT INTO goods(branch,name,category,image,barcode,unit,stock,cost,price,bulk,threshold,expiry) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
    $b,txt('name'),txt('category',60),$pic,txt('barcode',45),$unit,$stock,num('cost'),num('price',1),num('bulk',1),num('threshold',1,1),empty($in['expiry'])?null:txt('expiry',10));
   q('INSERT INTO lots(product,qty,cost,expiry) SELECT id,stock,cost,expiry FROM goods WHERE id=LAST_INSERT_ID()');break;
