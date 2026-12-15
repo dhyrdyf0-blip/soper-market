@@ -148,3 +148,9 @@
  .storefront dialog[open],.storefront .quick{animation:showPanel .18s ease-out}
  @keyframes showPanel{from{opacity:0;transform:translateY(8px)}}
 }
+[dir=ltr] .mast details{order:0}
+.mast .quick{right:auto;inset-inline-start:0;z-index:12;max-width:85vw}
+.storefront .product .product-title{padding:0;background:none;color:inherit;font-weight:inherit;text-align:start}
+.product-hover{display:none;position:absolute;inset-inline:8px;inset-block-start:48px;z-index:2;pointer-events:none;padding:10px;border:1px solid var(--edge);border-radius:10px;background:var(--paper);overflow-wrap:anywhere;max-height:8em;overflow:hidden}
+@media(hover:hover){.product:hover .product-hover,.product:focus-within .product-hover{display:block}}
+.storefront .product .choose-weight{width:100%;padding:5px;font-size:.81rem}

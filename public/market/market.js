@@ -43,8 +43,8 @@ async function api(action,body={}){
   data=result;
   role=data.me?.role||'guest';br=data.branches.find(b=>b.id===data.branch);
   localStorage.setItem('market-branch',data.branch);
-  if(action==='logout')page='shop'
-  if(!access[role].includes(page))page=access[role][0];
+  if(action==='logout'){page='shop';shopPreview=false}
+  if(!access[role].includes(page)&&!(shopPreview&&page==='shop'))page=access[role][0];
   $('#popup').close();render();
   if(result.receipt){invoice(result.receipt);if(body.kind==='pos')window.print()}
   else if(action)notify('تمت العملية بنجاح');
@@ -53,25 +53,28 @@ async function api(action,body={}){
 }
 function render(){
  quote=null;
- const customer=['guest','customer'].includes(role);
+ const customer=['guest','customer'].includes(role)||shopPreview;
  document.documentElement.dir=english&&customer?'ltr':'rtl';
  document.documentElement.lang=english&&customer?'en':'ar';
  document.title=customer?localText('قطاف | سوقك اليومي','Qitaf | Daily groceries'):'قطاف | '+pages[page];
  document.body.classList.toggle('dark',customer&&localStorage.getItem('market-night')==='true');
- const shop=access[role][0]==='shop';
+ const shop=access[role][0]==='shop'||shopPreview;
  document.body.classList.toggle('storefront',shop);
- $('header').innerHTML=shop?storefrontHeader():`<div><img src="../qitaf.svg" alt="قطاف">
+ $('header').innerHTML=shop?storefrontHeader():`<div>${btn('sidebar','☰','','sidebar-toggle soft')}<img src="../qitaf.svg" alt="قطاف"> ${btn('storeHome','العودة إلى المتجر','','soft')}
  <select aria-label="الفرع" id="branch">${options(Object.fromEntries(data.branches.map(b=>[b.id,b.shopName+' • '+b.name])),data.branch)}</select>
  <span class="space"></span>${shop||page==='pos'?`<select aria-label="العملة" id="currency">${options({ILS:'₪ شيكل',USD:'$ دولار'},cur)}</select>`:''}
  ${data.me?`<span class="tag">${esc(data.me.name)} · ${roles[role]}</span>${btn('logout','خروج','','soft')}`:''}</div>`;
  if($('#branch'))$('#branch').onchange=e=>{if(Object.keys(cart).length&&!confirm('تغيير الفرع يفرغ السلة. متابعة؟'))return render();api(null,{branch:Number(e.target.value)})};
  if($('#currency'))$('#currency').onchange=e=>{cur=e.target.value;render()};
  const nav=access[role].map((k,i)=>btn('switch',icon(({orders:'truck',pos:'shopping-bag',settings:'user-round',finance:'badge-percent',goods:'heart',suppliers:'phone',reports:'globe'})[k]||'layout-grid')+pages[k],k,page===k?'active':'')).join('');
- $('main').innerHTML=shop?'<section id="view" class="bound"></section>'+storefrontFooter():`<div class="board"><aside><small>إدارة العمليات</small>${nav}</aside><section id="view" class="workspace"></section></div>`;
+ $('main').innerHTML=shop?'<section id="view" class="bound"></section>'+storefrontFooter():`<div class="board ${(sidebarOpen??!matchMedia('(max-width: 760px)').matches)?'':'side-closed'}"><aside id="adminSide"><small>إدارة العمليات</small>${nav}</aside><section id="view" class="workspace"></section></div>`;
  const title=page==='shop'?'':`<div class="row"><h1>${pages[page]}</h1>${btn('refresh','تحديث','','soft')}</div>`;
  $('#view').innerHTML=title+(!br&&!shop&&page!=='settings'?'<p>لا توجد فروع. ينشئ مدير المنصة المتجر والفرع من الإعدادات.</p>':content());
  if($('#cards'))catalog();if($('#sort'))$('#sort').onchange=e=>{orderBy=+e.target.value;catalog()};
  if(page==='settings'&&br){document.querySelectorAll('form[data-form=settings] input').forEach(i=>i.value=i.name==='zone'?br.zone:br[i.name]/100)}
+ const toggle=$('.sidebar-toggle');
+ if(toggle){toggle.setAttribute('aria-label','القائمة الجانبية');toggle.setAttribute('aria-controls','adminSide');toggle.setAttribute('aria-expanded',!$('.board').classList.contains('side-closed'))}
+ detachAdminForms();
  if($('#count'))$('#count').textContent=Object.keys(cart).length;
 }
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Hebron'}).format(new Date());
@@ -86,7 +89,7 @@ function catalog(){
   (!category||category===p.category)&&normalizeSearch([labelOf(p),p.name,p.category,english?lexicon[p.category]:'',p.barcode].join(' ')).includes(term));
  if(!pos)list.sort((a,b)=>orderBy*(discounted(a,a.price)-discounted(b,b.price)));
  $('#cards').innerHTML=pos?list.map(p=>`<div class="product">${p.discount?`<b class="saleTag">−${p.discount}%</b>`:''}
- <img alt="" src="../${p.image}.png"><h3>${esc(labelOf(p))}</h3>
+ <img alt="" src="${esc(productPhoto(p))}"><h3>${esc(labelOf(p))}</h3>
  <small>${p.unit} · ${valid(p)?'متاح '+p.stock/1000:'منتهي'} ${pos?' · '+esc(p.barcode):''}</small>
  <small>جملة من ${p.threshold} · ${money(discounted(p,p.bulk),cur)}</small>
  <div class="row"><strong>${money(discounted(p,p.price),cur)}</strong>${p.discount?`<del>${money(p.price,cur)}</del>`:''}${valid(p)&&p.stock?btn('add','+',p.id):'غير متاح'}</div></div>`).join('')||'<p>لا توجد منتجات مطابقة</p>':storefrontProducts(list);
@@ -127,7 +130,7 @@ function basket(){
  const deliveryMode=!pos&&$('#kind').value==='delivery';
  const fee=deliveryMode?shippingCost():0;
  $('#summary').innerHTML=(deliveryMode?`<small>توصيل ${esc(br.zone)} · ${br.km&&!quote?'—':money(fee,cur)} ${quote?quote.meters/1000+' كم':''}</small>`:'')+`<h2>الإجمالي　${money(list.reduce((s,p)=>s+p.amount,fee),cur)}</h2>`;
- $('#submit').disabled=!list.length||pos&&!currentShift()||deliveryMode&&br.km&&!quote;
+ $('#submit').disabled=shopPreview||!list.length||pos&&!currentShift()||deliveryMode&&br.km&&!quote;
  if(!pos){
   $('.basket').classList.toggle('empty',!list.length);
   $('#location').disabled=!deliveryMode;
@@ -137,7 +140,7 @@ function basket(){
 const currentShift=()=>data.shifts.find(s=>s.worker===data.me.id&&!s.closed);
 function saleView(){
  const pos=page==='pos',shift=pos&&currentShift();
- const info=pos?`<div class="tools"><span class="tag">${shift?'وردية مفتوحة #'+shift.id:'الوردية مغلقة'}</span>${btn('fullscreen','شاشة كاملة','','soft')}${btn('shift',shift?'إغلاق الوردية':'فتح وردية')}</div>`:
+ const info=shopPreview?'<p class="tools">معاينة المتجر. تسجيل الطلبات متاح لحسابات العملاء.</p>'+harvestHero():pos?`<div class="tools"><span class="tag">${shift?'وردية مفتوحة #'+shift.id:'الوردية مغلقة'}</span>${btn('fullscreen','شاشة كاملة','','soft')}${btn('shift',shift?'إغلاق الوردية':'فتح وردية')}</div>`:
  harvestHero();
  const categories=Object.fromEntries(data.goods.map(p=>[p.category,p.category]));
  if(!br)return info+filterShop()+'<div id="cards" class="grid"></div>';
@@ -214,7 +217,7 @@ function content(){
  case 'orders':return archiveTools()+box(role==='driver'?'طلبات التوصيل المسندة إليّ':'سجل الطلبات',ordersTable(data.orders));
  case 'billing':return subscriptions();
  case 'home':case 'reports':return reports();
- case 'goods':return `<div class="tools">${btn('product','＋ إضافة صنف')}</div>`+box('رصيد الفرع',table(['الصنف','القسم','الباركود','الرصيد','التكلفة','المفرق','الجملة','الصلاحية',''],data.goods.map(p=>[esc(p.name),esc(p.category),esc(p.barcode),p.stock/1000+' '+p.unit,money(p.cost),money(p.price),money(p.bulk),valid(p)?p.expiry||'—':'منتهي',btn('move','حركة مخزون',p.id,'soft')+btn('offer','العرض والاسم',p.id,'soft')])))+lotsView();
+ case 'goods':return `<div class="tools">${btn('product','＋ إضافة صنف')}${btn('productImport','استيراد Excel / CSV','','soft')}</div>`+box('رصيد الفرع',table(['الصنف','القسم','الباركود','الرصيد','التكلفة','المفرق','الجملة','الصلاحية',''],data.goods.map(p=>[esc(p.name),esc(p.category),esc(p.barcode),p.stock/1000+' '+p.unit,money(p.cost),money(p.price),money(p.bulk),valid(p)?p.expiry||'—':'منتهي',btn('move','حركة مخزون',p.id,'soft')+btn('offer','العرض والاسم',p.id,'soft')+btn('productEdit','تعديل',p.id,'soft')])))+lotsView();
  case 'suppliers':return box('دليل الموردين',form('supplier',field('name','اسم المورد')+field('phone','الهاتف','tel'),'إضافة')+table(['المورد','الهاتف'],data.suppliers.map(s=>[esc(s.name),esc(s.phone)])))+invoices();
  case 'finance':{
   const sum=k=>data.journal.filter(e=>e.kind===k).reduce((s,e)=>s+e.amount,0);
@@ -251,7 +254,8 @@ document.addEventListener('click',e=>{
  const menu=$('.mast details');
  if(menu&&!menu.contains(e.target))menu.open=false;
  const button=e.target.closest('[data-cmd]');
- if(!button||busy)return;
+ if(busy)return;
+ if(!button){const card=e.target.closest('[data-shop-product]');if(card&&matchMedia('(hover: none)').matches)productDetails(lookup(card.dataset.shopProduct));return;}
  const {cmd,id}=button.dataset;
  if($('.mast details'))$('.mast details').open=false;
  storeAction(cmd,id);commerceAction(cmd,id);
@@ -279,7 +283,18 @@ document.addEventListener('click',e=>{
  case 'print':window.print();break;
  case 'period':period=id;render();break;
  case 'move':modal(esc(lookup(id).name),form('move',`<input name="id" type="hidden" value="${id}">`+select('kind','الحركة',{supply:'توريد',damage:'تالف',expired:'منتهي الصلاحية'})+field('qty','الكمية','number')+field('details','المورد أو السبب')+'<label>انتهاء التوريد<input type="date" name="expiry"></label>'));break;
- case 'product':modal('إضافة صنف',form('product',field('name','اسم المنتج')+field('category','القسم')+field('barcode','الباركود')+select('image','الصورة',Object.fromEntries(pictures.map(x=>[x,x])))+select('unit','الوحدة',Object.fromEntries(units.map(x=>[x,x])))+field('stock','الرصيد','number')+field('cost','تكلفة الوحدة ₪','number')+field('price','سعر المفرق ₪','number')+field('bulk','سعر الجملة ₪','number')+field('threshold','الحد الأدنى للجملة','number')+'<label>تاريخ الانتهاء<input name="expiry" type="date"></label>'));break;
+ case 'product':productDialog();break;
+ case 'productEdit':productDialog(lookup(id));break;
+ case 'productImport':importDialog();break;
+ case 'productTemplate':productTemplate();break;
+ case 'productDetails':productDetails(lookup(id));break;
+ case 'adminForm':{const panel=adminPanels.get(id);if(panel)modal(esc(panel[0]),panel[1]);break;}
+ case 'storeHome':shopPreview=true;cart={};page='shop';render();break;
+ case 'adminHome':shopPreview=false;cart={};page=access[role][0];render();break;
+ case 'sidebar':{
+  sidebarOpen=$('.board').classList.toggle('side-closed')===false;
+  button.setAttribute('aria-expanded',sidebarOpen);break;
+ }
  }
 });
 document.addEventListener('change',e=>{
@@ -291,8 +306,23 @@ document.addEventListener('change',e=>{
 document.addEventListener('submit',async e=>{
  e.preventDefault();
  const action=e.target.dataset.form;
+ if(!action)return;
+ if(action==='pickProduct'){
+  const grams=e.target.pickGrams(),p=lookup(e.target.elements.id.value);
+  if(!grams||grams>p.stock||productAmount(p,grams)<1)return notify('تحقق من الكمية والمبلغ المتاحين');
+  changeQty(p.id,grams);$('#popup').close();return notify(localText('تم تحديث السلة','Cart updated'));
+ }
+ if(action==='productImport'){
+  try{return await api(action,{rows:mappedProducts(e.target)})}catch(err){return notify(err.message)}
+ }
  const body=Object.fromEntries(new FormData(e.target));
+ if(action==='product'||action==='productEdit'){
+  const file=body.productFile;delete body.productFile;
+  body.removeImage=Boolean(body.removeImage);
+  if(file?.size){try{body.imageData=await fileBody(file)}catch(err){return notify(err.message)}}
+ }
  if(action==='sale'){
+  if(shopPreview)return;
   body.kind??='pos';body.basket=cart;body.currency=cur;body.rate=br.rate;
   body.total=lines().reduce((s,p)=>s+p.amount,body.kind==='delivery'?shippingCost():0);
   body.request=request??=crypto.randomUUID();

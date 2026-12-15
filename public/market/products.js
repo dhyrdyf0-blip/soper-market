@@ -29,11 +29,14 @@ function storefrontProducts(list){
  return list.map(p=>{
   const name=esc(labelOf(p));
   const available=valid(p)&&p.stock>0;
-  return `<article class="product">
+  return `<article class="product" data-shop-product="${p.id}">
    <button type="button" class="heartBtn" data-cmd="like" data-id="${p.id}" aria-label="${localText('المفضلة','Favorite')} ${name}" aria-pressed="${saved.includes(p.id)}">${icon('heart')}</button>
    ${p.discount?`<b class="saleTag">−${p.discount}%</b>`:''}
-   <img loading="lazy" src="../${esc(p.image)}.png" alt="">
-   <h3>${name}</h3>
+   <img loading="lazy" src="${esc(productPhoto(p))}" alt="">
+   <h3>${btn('productDetails',name,p.id,'product-title')}</h3>
+   <div class="product-hover"><p>${esc(p.description||localText('لا يوجد وصف','No description'))}</p>
+   <small>${esc(p.category)} · ${esc(p.unit)} · ${localText('المتاح','Available')}: ${p.stock/1000}</small></div>
+   ${p.unit==='كجم'&&available?btn('productDetails',localText('اختيار الوزن أو المبلغ','Choose weight or budget'),p.id,'soft choose-weight'):''}
    <small>${esc(p.unit)} · ${available?`متاح ${p.stock/1000}`:'غير متاح'}</small>
    <small>جملة من ${p.threshold} · ${money(discounted(p,p.bulk),cur)}</small>
    <div class="row"><strong>${money(discounted(p,p.price),cur)} ${p.discount?`<del>${money(p.price,cur)}</del>`:''}</strong>

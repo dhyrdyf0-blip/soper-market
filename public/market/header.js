@@ -19,7 +19,7 @@ function storefrontHeader(){
  const account=data.me?esc(data.me.name):localText('تسجيل الدخول','Sign in');
  const menu=localText('القائمة الرئيسية','Main menu');
  return `<div class="utility"><div class="bound">
- ${links.admin}${links.track}${links.contact}
+ ${shopPreview?storeLink('adminHome','layout-grid',localText('العودة للوحة التحكم','Back to dashboard')):links.admin}${links.track}${links.contact}
  ${btn('language',icon('globe')+(english?'العربية':'English'))}
  <select id="currency" aria-label="${localText('العملة','Currency')}">${options({ILS:'ILS',USD:'USD'},cur)}</select>
  <button data-cmd="night" aria-label="${localText('الوضع الليلي','Dark mode')}" aria-pressed="${document.body.classList.contains('dark')}">${icon(document.body.classList.contains('dark')?'sun':'moon')}</button>
@@ -28,7 +28,7 @@ function storefrontHeader(){
  <details><summary aria-label="${menu}"><span></span></summary>
  <div class="quick">${links.all}${links.offers}${links.likes}${links.track}${links.contact}
  ${data.me?btn('logout','خروج'):btn('register','إنشاء حساب')}</div></details>
- <a href="./" class="brand"><img src="../qitaf.svg" alt="${localText('قطاف','Qitaf')}"></a>
+ <a href="./" class="brand"><img src="../${english?'qitaf-en':'qitaf'}.svg" alt="${localText('قطاف','Qitaf')}"></a>
  ${page==='shop'?`<label class="find">${icon('search')}<input type="search" id="query" placeholder="${search}" aria-label="${search}"></label>`:'<span class="space"></span>'}
  ${storeLink(data.me?'switch':'login','user-round',account,page==='shop'?'orders':'shop')}
  ${links.likes}

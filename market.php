@@ -1,6 +1,7 @@
 <?php
 ini_set('display_errors','0');
 require __DIR__.'/commerce/services.php';
+require __DIR__.'/commerce/products.php';
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 date_default_timezone_set('Asia/Hebron');
@@ -54,6 +55,13 @@ require __DIR__.'/commerce/database.php';
 $db=marketDatabase();
  $db->exec("SET time_zone='".date('P')."'");
  $post=$_SERVER['REQUEST_METHOD']==='POST';
+ if (!$post && isset($_GET['productImage'])) {
+  $id=filter_var($_GET['productImage'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+  $pic=$id?q('SELECT mime,bytes FROM product_images WHERE product=?',$id)->fetch():null;
+  if (!$pic) {http_response_code(404);exit;}
+  header('Content-Type: '.$pic['mime']);
+  echo $pic['bytes']; exit;
+ }
  $in=$post?json_decode(file_get_contents('php://input'),true):$_GET;
  $action=$post?txt('action'):'view';
  if($post)guard(hash_equals($_SESSION['token'],$_SERVER['HTTP_X_CSRF']??''),'حدّث الصفحة');
@@ -95,15 +103,10 @@ $db=marketDatabase();
   $b=(int)$db->lastInsertId();break;
  case 'settings':allow('manager');
   q('UPDATE branches SET zone=?,fee=?,rate=? WHERE id=?',txt('zone'),num('fee'),num('rate',1),$b);break;
- case 'product':
-  allow('manager','stock');
-  $unit=choice('unit',['كجم','قطعة','عبوة','كرتونة']);
-  $stock=num('stock',0,1000);
-  guard($unit==='كجم'||$stock%1000===0);
-  $pic=txt('image',60);guard(preg_match('/^[a-z_]+$/D',$pic)&&is_file(__DIR__."/public/$pic.png"));
-  q('INSERT INTO goods(branch,name,category,image,barcode,unit,stock,cost,price,bulk,threshold,expiry) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
-   $b,txt('name'),txt('category',60),$pic,txt('barcode',45),$unit,$stock,num('cost'),num('price',1),num('bulk',1),num('threshold',1,1),empty($in['expiry'])?null:txt('expiry',10));
-  q('INSERT INTO lots(product,qty,cost,expiry) SELECT id,stock,cost,expiry FROM goods WHERE id=LAST_INSERT_ID()');break;
+ case 'product':case 'productEdit':
+  allow('manager','stock');saveProduct($action==='productEdit');break;
+ case 'productImport':
+  allow('manager','stock');importProducts();break;
  case 'move':
   allow('manager','stock');$p=q('SELECT * FROM goods WHERE id=? AND branch=?',num('id',1,1),$b)->fetch();guard($p);
   $qty=num('qty',1,1000);guard($p['unit']==='كجم'||$qty%1000===0);
@@ -233,8 +236,8 @@ $db=marketDatabase();
   $extra['bills']=q('SELECT f.*,s.name FROM supplier_bills f JOIN suppliers s ON f.supplier=s.id WHERE s.branch=? ORDER BY f.id DESC',$b)->fetchAll();
  }
  $extra['likes']=$role==='customer'?q('SELECT product FROM favorites WHERE member=?',$me['id'])->fetchAll(PDO::FETCH_COLUMN):[];
- $fields=$admin||$role==='stock'?'*':'id,name,category,barcode,unit,price,bulk,threshold,stock,expiry,image,english,discount';
- $goods=q("SELECT $fields FROM goods WHERE branch=? ORDER BY id",$b)->fetchAll();
+ $fields=$admin||$role==='stock'?'*':'id,name,category,barcode,unit,price,bulk,threshold,stock,expiry,image,english,discount,description';
+ $goods=q("SELECT $fields,EXISTS(SELECT 1 FROM product_images i WHERE i.product=goods.id) hasImage FROM goods WHERE branch=? ORDER BY id",$b)->fetchAll();
  foreach($goods as &$g){
   $g['stock']=(int)q('SELECT COALESCE(SUM(qty),0) FROM lots WHERE product=? AND (expiry IS NULL OR expiry>=CURDATE())',$g['id'])->fetchColumn();
   $g['expiry']=null;

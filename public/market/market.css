@@ -97,3 +97,16 @@ header button.soft:hover{color:#073f34}
 }
 
 .dark header img[alt='قطاف']{filter:brightness(0) invert(1)}
+select{cursor:pointer;padding-inline:12px 28px;text-overflow:ellipsis}
+select option{background:#fff;color:#173e36}
+.dashboard-home{white-space:nowrap}
+.board{grid-template-columns:210px minmax(0,1fr)}
+.board.side-closed{grid-template-columns:minmax(0,1fr)}
+.side-closed #adminSide{display:none}
+#adminSide{display:block;position:sticky;top:0;align-self:start;max-height:100dvh;overflow:auto;overscroll-behavior:contain}
+#adminSide button{width:100%;white-space:normal}
+dialog textarea{font:inherit;width:100%;max-width:100%;border:1px solid var(--line);border-radius:8px;padding:8px}
+dialog .wide{grid-column:1/-1}
+.detail-image{width:100%;max-height:176px;object-fit:contain}
+#pickEstimate{display:block;min-height:2em;align-self:center}
+@media(max-width:760px){.board{grid-template-columns:minmax(0,1fr)}#adminSide{position:static;max-height:45vh}}
