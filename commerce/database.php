@@ -6,7 +6,9 @@ function marketDatabase(bool $setup=false): PDO {
         return new PDO('mysql:host=db;dbname=market;charset=utf8mb4','market',getenv('DB_PASSWORD'),$options);
     }
     $config=require $local;
-    $port=(int)$config['port'];
+    $port=(int)(getenv('QITAF_XAMPP_PORT') ?: $config['port']);
+    $password=getenv('QITAF_XAMPP_PASSWORD');
+    if ($password!==false) $config['password']=$password;
     $name=$config['database'];
     if (!preg_match('/^[a-zA-Z0-9_]{1,64}$/D',$name)||$port<1||$port>65535) {
         throw new InvalidArgumentException('Check database name and port in xampp.local.php');
