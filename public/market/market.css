@@ -119,3 +119,23 @@ dialog .wide{grid-column:1/-1}
  body:not(.storefront):not(.focus) #adminSide{position:static;align-self:stretch;min-height:0;max-height:none}
  body:not(.storefront):not(.focus) .workspace{min-height:0;overflow:auto}
 }
+
+/* On mobile the dashboard navigation opens without moving the page. */
+#adminDrawer:not([open]){display:none}
+@media screen and (max-width:760px){
+ body:not(.storefront) header :is(.dashboard-return,.dashboard-user,.dashboard-logout),
+ #adminSide{display:none}
+ body:has(#adminDrawer[open]){overflow:hidden}
+ #adminDrawer[open]{box-sizing:border-box;inset:0;inset-inline-end:auto;margin:0;width:min(20rem,88vw);height:100dvh;max-width:none;max-height:none;padding:0;overflow:auto;overscroll-behavior:contain;border:0;border-radius:0;background:#083f34;color:white;box-shadow:0 0 32px #001e1ab3}
+ #adminDrawer::backdrop{background:#071d1a99}
+ #adminDrawer .drawer-content{display:block;box-sizing:border-box;min-height:100%;padding:max(16px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom))}
+ .drawer-account{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:0 4px 14px}
+ .drawer-account strong,.drawer-account span{display:block;overflow-wrap:anywhere}
+ .drawer-account span{color:#b3d7c9;font-size:.875rem;margin-block-start:.25rem}
+ #adminDrawer button{width:100%;min-height:44px;white-space:normal;margin:0 0 6px}
+ #adminDrawer .drawer-account button{width:44px;flex:none;justify-content:center;font-size:1.4rem;background:#ffffff19}
+ #adminDrawer .drawer-actions{padding-block-end:10px;margin-block-end:10px;border-block-end:1px solid #ffffff35}
+ #adminDrawer .drawer-actions button{color:#f1fff7}
+ #adminDrawer button:focus-visible{outline:2px solid #f9cf68;outline-offset:-2px}
+}
+@media screen and (min-width:761px), print{#adminDrawer{display:none}}

@@ -51,6 +51,16 @@ async function api(action,body={}){
  }catch(e){notify(e instanceof TypeError?'تعذر الاتصال بالخادم. تحقق من الشبكة والطلبات قبل إعادة المحاولة.':e.message)}
  finally{busy=false}
 }
+const mobileDashboard=matchMedia('(max-width: 760px)');
+function syncSidebarToggle(){
+ const toggle=$('.sidebar-toggle'),board=$('.board');
+ if(!toggle||!board)return;
+ const drawer=$('#adminDrawer');
+ if(!mobileDashboard.matches&&drawer?.open)drawer.close();
+ toggle.setAttribute('aria-controls',mobileDashboard.matches?'adminDrawer':'adminSide');
+ toggle.setAttribute('aria-expanded',String(mobileDashboard.matches?Boolean(drawer?.open):!board.classList.contains('side-closed')));
+}
+mobileDashboard.addEventListener('change',syncSidebarToggle);
 function render(){
  quote=null;
  const customer=['guest','customer'].includes(role)||shopPreview;
@@ -60,20 +70,29 @@ function render(){
  document.body.classList.toggle('dark',customer&&localStorage.getItem('market-night')==='true');
  const shop=access[role][0]==='shop'||shopPreview;
  document.body.classList.toggle('storefront',shop);
- $('header').innerHTML=shop?storefrontHeader():`<div>${btn('sidebar','☰','','sidebar-toggle soft')}<img src="../qitaf.svg" alt="قطاف"> ${btn('storeHome','العودة إلى المتجر','','soft')}
+ $('header').innerHTML=shop?storefrontHeader():`<div>${btn('sidebar','☰','','sidebar-toggle soft')}<img src="../qitaf.svg" alt="قطاف"> ${btn('storeHome','العودة إلى المتجر','','soft dashboard-return')}
  ${data.branches.length?`<select aria-label="الفرع" id="branch">${options(Object.fromEntries(data.branches.map(b=>[b.id,b.shopName+' • '+b.name])),data.branch)}</select>`:''}
  <span class="space"></span>${shop||page==='pos'?`<select aria-label="العملة" id="currency">${options({ILS:'₪ شيكل',USD:'$ دولار'},cur)}</select>`:''}
- ${data.me?`<span class="tag">${esc(data.me.name)} · ${roles[role]}</span>${btn('logout','خروج','','soft')}`:''}</div>`;
+ ${data.me?`<span class="tag dashboard-user">${esc(data.me.name)} · ${roles[role]}</span>${btn('logout','خروج','','soft dashboard-logout')}`:''}</div>`;
  if($('#branch'))$('#branch').onchange=e=>{if(Object.keys(cart).length&&!confirm('تغيير الفرع يفرغ السلة. متابعة؟'))return render();api(null,{branch:Number(e.target.value)})};
  if($('#currency'))$('#currency').onchange=e=>{cur=e.target.value;render()};
  const nav=access[role].map((k,i)=>btn('switch',icon(({orders:'truck',pos:'shopping-bag',settings:'user-round',finance:'badge-percent',goods:'heart',suppliers:'phone',reports:'globe'})[k]||'layout-grid')+pages[k],k,page===k?'active':'')).join('');
- $('main').innerHTML=shop?'<section id="view" class="bound"></section>'+storefrontFooter():`<div class="board ${(sidebarOpen??!matchMedia('(max-width: 760px)').matches)?'':'side-closed'}"><aside id="adminSide"><small>إدارة العمليات</small>${nav}</aside><section id="view" class="workspace"></section></div>`;
+ const drawer=shop?'':`<dialog id="adminDrawer" aria-label="القائمة الجانبية"><aside class="drawer-content">
+ <div class="drawer-account">${data.me?`<div><strong>${esc(data.me.name)}</strong><span>${roles[role]}</span></div>`:'<strong>لوحة التحكم</strong>'}
+ <button type="button" data-cmd="closeDrawer" aria-label="إغلاق القائمة" autofocus>×</button></div>
+ <div class="drawer-actions">${btn('storeHome','العودة إلى المتجر')}${data.me?btn('logout','خروج'):''}</div>
+ <nav aria-label="إدارة العمليات">${nav}</nav></aside></dialog>`;
+ $('main').innerHTML=shop?'<section id="view" class="bound"></section>'+storefrontFooter():`<div class="board ${(sidebarOpen??true)?'':'side-closed'}"><aside id="adminSide"><small>إدارة العمليات</small>${nav}</aside><section id="view" class="workspace"></section></div>${drawer}`;
  const title=page==='shop'?'':`<div class="row"><h1>${pages[page]}</h1>${btn('refresh','تحديث','','soft')}</div>`;
  $('#view').innerHTML=title+(!br&&!shop&&page!=='settings'?'<p>لا توجد فروع. ينشئ مدير المنصة المتجر والفرع من الإعدادات.</p>':content());
  if($('#cards'))catalog();if($('#sort'))$('#sort').onchange=e=>{orderBy=+e.target.value;catalog()};
  if(page==='settings'&&br){document.querySelectorAll('form[data-form=settings] input').forEach(i=>i.value=i.name==='zone'?br.zone:br[i.name]/100)}
  const toggle=$('.sidebar-toggle');
- if(toggle){toggle.setAttribute('aria-label','القائمة الجانبية');toggle.setAttribute('aria-controls','adminSide');toggle.setAttribute('aria-expanded',!$('.board').classList.contains('side-closed'))}
+ if(toggle){
+  toggle.setAttribute('aria-label','القائمة الجانبية');
+  $('#adminDrawer').addEventListener('close',syncSidebarToggle);
+  syncSidebarToggle();
+ }
  detachAdminForms();
  if($('#count'))$('#count').textContent=Object.keys(cart).length;
 }
@@ -253,10 +272,16 @@ function coordinates(lat,lng){
 document.addEventListener('click',e=>{
  const menu=$('.mast details');
  if(menu&&!menu.contains(e.target))menu.open=false;
+ const drawer=$('#adminDrawer');
+ if(drawer?.open&&e.target===drawer){drawer.close();return;}
  const button=e.target.closest('[data-cmd]');
  if(busy)return;
  if(!button){const card=e.target.closest('[data-shop-product]');if(card&&matchMedia('(hover: none)').matches)productDetails(lookup(card.dataset.shopProduct));return;}
  const {cmd,id}=button.dataset;
+ if(drawer?.open&&drawer.contains(button)&&['closeDrawer','switch','storeHome','logout'].includes(cmd)){
+  drawer.close();
+  if(cmd==='closeDrawer')return;
+ }
  if($('.mast details'))$('.mast details').open=false;
  storeAction(cmd,id);commerceAction(cmd,id);
  switch(cmd){
@@ -292,8 +317,9 @@ document.addEventListener('click',e=>{
  case 'storeHome':shopPreview=true;cart={};page='shop';render();break;
  case 'adminHome':shopPreview=false;cart={};page=access[role][0];render();break;
  case 'sidebar':{
-  sidebarOpen=$('.board').classList.toggle('side-closed')===false;
-  button.setAttribute('aria-expanded',sidebarOpen);break;
+  if(mobileDashboard.matches){if(drawer?.open)drawer.close();else drawer?.showModal();}
+  else sidebarOpen=!$('.board').classList.toggle('side-closed');
+  syncSidebarToggle();break;
  }
  }
 });
