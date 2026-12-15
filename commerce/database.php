@@ -2,6 +2,15 @@
 function marketDatabase(bool $setup=false): PDO {
     $local=__DIR__.'/../xampp.local.php';
     $options=[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false];
+    $hosted=__DIR__.'/infinityfree.local.php';
+    if (is_file($hosted)) {
+        if (!defined('QITAF_HOSTED_DATABASE')) define('QITAF_HOSTED_DATABASE', true);
+        $config=require $hosted;
+        return new PDO(
+            'mysql:host='.$config['host'].';dbname='.$config['database'].';charset=utf8mb4',
+            $config['user'],$config['password'],$options
+        );
+    }
     if (!is_file($local)) {
         return new PDO('mysql:host=db;dbname=market;charset=utf8mb4','market',getenv('DB_PASSWORD'),$options);
     }
