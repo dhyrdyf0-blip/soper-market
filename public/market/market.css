@@ -110,3 +110,12 @@ dialog .wide{grid-column:1/-1}
 .detail-image{width:100%;max-height:176px;object-fit:contain}
 #pickEstimate{display:block;min-height:2em;align-self:center}
 @media(max-width:760px){.board{grid-template-columns:minmax(0,1fr)}#adminSide{position:static;max-height:45vh}}
+
+/* Keep the dashboard below its header; each column scrolls independently. */
+@media screen and (min-width: 761px){
+ body:not(.storefront):not(.focus):has(.board){display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh;overflow:hidden}
+ body:not(.storefront):not(.focus):has(.board)>main{min-height:0}
+ body:not(.storefront):not(.focus) .board{height:100%;min-height:0;grid-template-rows:minmax(0,1fr)}
+ body:not(.storefront):not(.focus) #adminSide{position:static;align-self:stretch;min-height:0;max-height:none}
+ body:not(.storefront):not(.focus) .workspace{min-height:0;overflow:auto}
+}
