@@ -61,7 +61,7 @@ function render(){
  const shop=access[role][0]==='shop'||shopPreview;
  document.body.classList.toggle('storefront',shop);
  $('header').innerHTML=shop?storefrontHeader():`<div>${btn('sidebar','☰','','sidebar-toggle soft')}<img src="../qitaf.svg" alt="قطاف"> ${btn('storeHome','العودة إلى المتجر','','soft')}
- <select aria-label="الفرع" id="branch">${options(Object.fromEntries(data.branches.map(b=>[b.id,b.shopName+' • '+b.name])),data.branch)}</select>
+ ${data.branches.length?`<select aria-label="الفرع" id="branch">${options(Object.fromEntries(data.branches.map(b=>[b.id,b.shopName+' • '+b.name])),data.branch)}</select>`:''}
  <span class="space"></span>${shop||page==='pos'?`<select aria-label="العملة" id="currency">${options({ILS:'₪ شيكل',USD:'$ دولار'},cur)}</select>`:''}
  ${data.me?`<span class="tag">${esc(data.me.name)} · ${roles[role]}</span>${btn('logout','خروج','','soft')}`:''}</div>`;
  if($('#branch'))$('#branch').onchange=e=>{if(Object.keys(cart).length&&!confirm('تغيير الفرع يفرغ السلة. متابعة؟'))return render();api(null,{branch:Number(e.target.value)})};
