@@ -4,7 +4,6 @@ function storeLink(command,image,text,id=''){
 }
 function accountLinks(){
  return {
-  admin:storeLink('login','layout-grid',localText('لوحة التحكم','Dashboard'),'dashboard'),
   track:storeLink('switch','truck',localText('تتبع الطلب','Track order'),'orders'),
   contact:storeLink('contact','phone',localText('اتصل بنا','Contact us')),
   all:storeLink('filter','layout-grid',localText('الأقسام والمنتجات','Products'),'all'),
@@ -19,7 +18,7 @@ function storefrontHeader(){
  const account=data.me?esc(data.me.name):localText('تسجيل الدخول','Sign in');
  const menu=localText('القائمة الرئيسية','Main menu');
  return `<div class="utility"><div class="bound">
- ${shopPreview?storeLink('adminHome','layout-grid',localText('العودة للوحة التحكم','Back to dashboard')):links.admin}${links.track}${links.contact}
+ ${shopPreview?storeLink('adminHome','layout-grid',localText('العودة للوحة التحكم','Back to dashboard')):''}${links.track}${links.contact}
  ${btn('language',icon('globe')+(english?'العربية':'English'))}
  <select id="currency" aria-label="${localText('العملة','Currency')}">${options({ILS:'ILS',USD:'USD'},cur)}</select>
  <button data-cmd="night" aria-label="${localText('الوضع الليلي','Dark mode')}" aria-pressed="${document.body.classList.contains('dark')}">${icon(document.body.classList.contains('dark')?'sun':'moon')}</button>
@@ -29,7 +28,7 @@ function storefrontHeader(){
  <div class="quick">${links.all}${links.offers}${links.likes}${links.track}${links.contact}
  ${data.me?btn('logout','خروج'):btn('register','إنشاء حساب')}</div></details>
  <a href="./" class="brand"><img src="../${english?'qitaf-en':'qitaf'}.svg" alt="${localText('قطاف','Qitaf')}"></a>
- ${page==='shop'?`<label class="find">${icon('search')}<input type="search" id="query" placeholder="${search}" aria-label="${search}"></label>`:'<span class="space"></span>'}
+ ${page==='shop'?`<label class="find">${icon('search')}<input type="search" id="query" placeholder="${search}" aria-label="${search}" value="${esc(catalogQuery)}"></label>`:'<span class="space"></span>'}
  ${storeLink(data.me?'switch':'login','user-round',account,page==='shop'?'orders':'shop')}
  ${links.likes}
  ${btn('cart',icon('shopping-bag')+`<span>${localText('السلة','Cart')}</span><b id="count" aria-live="polite"></b>`)}

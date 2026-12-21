@@ -51,7 +51,7 @@ def package(dst, db):
     public = dst / "public"
     public.mkdir()
     for path in (ROOT / "public").iterdir():
-        if path.suffix in {".png", ".svg", ".woff2", ".css"}:
+        if path.suffix in {".png", ".svg", ".woff2", ".css"} or path.name == "cairo-OFL.txt":
             shutil.copy2(path, public / path.name)
     shutil.copytree(ROOT / "public" / "market", public / "market", ignore=shutil.ignore_patterns("*.mjs"))
     (public / "market" / ".htaccess").write_text("DirectoryIndex index.html\n")

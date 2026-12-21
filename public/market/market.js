@@ -1,5 +1,11 @@
 
 const $=s=>document.querySelector(s);
+const managementPortal=new URLSearchParams(location.search).get('portal')==='management';
+const marketApi=(params={})=>{
+ const search=new URLSearchParams(params);
+ if(managementPortal)search.set('portal','management');
+ return 'api.php'+(search.size?'?'+search.toString():'');
+};
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 const roles={guest:'زائر',customer:'عميل',owner:'مدير المنصة',merchant:'مالك المتجر',manager:'مدير الفرع',cashier:'كاشير',stock:'مسؤول المخزون',driver:'مندوب التوصيل'};
 const units=['كجم','قطعة','عبوة','كرتونة'];
@@ -20,6 +26,7 @@ const table=(titles,rows)=>`<div class="scroll"><table><thead><tr>${titles.map(h
 const box=(title,body)=>`<section class="card"><h2>${title}</h2>${body}</section>`;
 const stats=pairs=>`<div class="tiles">${pairs.map(([label,value])=>`<div class="metric">${label}<b>${value}</b></div>`).join('')}</div>`;
 const form=(action,inputs,submit='حفظ')=>`<form class="fields tools" data-form="${action}">${inputs}<button>${submit}</button></form>`;
+let heroHasPlayed=false;
 let data,role,br,page,cart={},cur='ILS',request,period='day',busy=false,timer;
 function notify(msg){
  clearTimeout(timer);
@@ -36,12 +43,16 @@ async function api(action,body={}){
  busy=true;
  try{
   const branch=body.branch??data?.branch??localStorage.getItem('market-branch')??0;
-  const res=await fetch('api.php?branch='+Number(branch),action?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':data.token},body:JSON.stringify({...body,branch,action})}:{});
+  const res=await fetch(marketApi({branch:Number(branch)}),action?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':data.token},body:JSON.stringify({...body,branch,action})}:{});
   const result=await res.json();
   if(result.error)throw Error(result.error);
-  if(data?.branch!==result.branch||result.me?.id!==data?.me?.id||action==='sale'){cart={};request=null;viewFilter='all'}
+  if(data?.branch!==result.branch||result.me?.id!==data?.me?.id||action==='sale'){cart={};request=null;viewFilter='all';selectedCategory='';catalogQuery=''}
   data=result;
-  role=data.me?.role||'guest';br=data.branches.find(b=>b.id===data.branch);
+  role=data.me?.role||'guest';
+  if(managementPortal&&role==='guest'){
+   br=null;page=undefined;shopPreview=false;$('#popup').close();renderManagementLogin();return;
+  }
+  br=data.branches.find(b=>b.id===data.branch);
   localStorage.setItem('market-branch',data.branch);
   if(action==='logout'){page='shop';shopPreview=false}
   if(!access[role].includes(page)&&!(shopPreview&&page==='shop'))page=access[role][0];
@@ -61,6 +72,18 @@ function syncSidebarToggle(){
  toggle.setAttribute('aria-expanded',String(mobileDashboard.matches?Boolean(drawer?.open):!board.classList.contains('side-closed')));
 }
 mobileDashboard.addEventListener('change',syncSidebarToggle);
+function renderManagementLogin(){
+ document.title='قطاف | تسجيل دخول الإدارة';
+ document.documentElement.dir='rtl';document.documentElement.lang='ar';
+ document.body.classList.remove('storefront','dark');
+ $('header').replaceChildren();
+ $('main').innerHTML=`<section class="management-signin" aria-labelledby="staff-login-title">
+  <img src="../qitaf.svg" alt="قطاف" width="118">
+  <h1 id="staff-login-title">تسجيل دخول الإدارة</h1>
+  <p>ادخل بالبريد وكلمة المرور لحساب الإدارة أو الفريق. حساب العميل لا يفتح اللوحة.</p>
+  ${form('login',field('email','البريد الإلكتروني','email','autocomplete="username"')+field('password','كلمة المرور','password','autocomplete="current-password" minlength="8"'),'دخول')}
+  <a href="./">العودة إلى المتجر</a></section>`;
+}
 function render(){
  quote=null;
  const customer=['guest','customer'].includes(role)||shopPreview;
@@ -70,6 +93,7 @@ function render(){
  document.body.classList.toggle('dark',customer&&localStorage.getItem('market-night')==='true');
  const shop=access[role][0]==='shop'||shopPreview;
  document.body.classList.toggle('storefront',shop);
+ document.body.classList.toggle('admin-preview',shopPreview);
  $('header').innerHTML=shop?storefrontHeader():`<div>${btn('sidebar','☰','','sidebar-toggle soft')}<img src="../qitaf.svg" alt="قطاف"> ${btn('storeHome','العودة إلى المتجر','','soft dashboard-return')}
  ${data.branches.length?`<select aria-label="الفرع" id="branch">${options(Object.fromEntries(data.branches.map(b=>[b.id,b.shopName+' • '+b.name])),data.branch)}</select>`:''}
  <span class="space"></span>${shop||page==='pos'?`<select aria-label="العملة" id="currency">${options({ILS:'₪ شيكل',USD:'$ دولار'},cur)}</select>`:''}
@@ -85,7 +109,10 @@ function render(){
  $('main').innerHTML=shop?'<section id="view" class="bound"></section>'+storefrontFooter():`<div class="board ${(sidebarOpen??true)?'':'side-closed'}"><aside id="adminSide"><small>إدارة العمليات</small>${nav}</aside><section id="view" class="workspace"></section></div>${drawer}`;
  const title=page==='shop'?'':`<div class="row"><h1>${pages[page]}</h1>${btn('refresh','تحديث','','soft')}</div>`;
  $('#view').innerHTML=title+(!br&&!shop&&page!=='settings'?'<p>لا توجد فروع. ينشئ مدير المنصة المتجر والفرع من الإعدادات.</p>':content());
- if($('#cards'))catalog();if($('#sort'))$('#sort').onchange=e=>{orderBy=+e.target.value;catalog()};
+ if($('#cards'))catalog();
+ if(shop&&page==='shop'&&!managementPortal&&!heroHasPlayed&&$('.hero')&&!$('.hero').hidden){
+  $('.hero').classList.add('hero-enter');heroHasPlayed=true;
+ }if($('#sort'))$('#sort').onchange=e=>{orderBy=+e.target.value;catalog()};
  if(page==='settings'&&br){document.querySelectorAll('form[data-form=settings] input').forEach(i=>i.value=i.name==='zone'?br.zone:br[i.name]/100)}
  const toggle=$('.sidebar-toggle');
  if(toggle){
@@ -101,11 +128,15 @@ const valid=p=>!p.expiry||p.expiry>=today();
 const lookup=id=>data.goods.find(p=>p.id==id);
 function catalog(){
  const pos=page==='pos';
- const term=normalizeSearch($('#query').value);
- const category=pos?$('#category').value:$('#filters [aria-pressed=true]').dataset.id;
- if(!pos)updateResults(term);
- const list=data.goods.filter(p=>pos||viewFilter==='all'||(viewFilter==='likes'?likes().includes(p.id):p.discount)).filter(p=>
-  (!category||category===p.category)&&normalizeSearch([labelOf(p),p.name,p.category,english?lexicon[p.category]:'',p.barcode].join(' ')).includes(term));
+ const query=$('#query'),term=normalizeSearch(query.value);
+ const categoryIntent=pos?'':categoryFromQuery(term);
+ const category=pos?$('#category').value:(categoryIntent||selectedCategory);
+ if(!pos){catalogQuery=query.value;updateResults(term,category)}
+ const list=data.goods.filter(p=>pos||viewFilter==='all'||(viewFilter==='likes'?likes().includes(p.id):p.discount)).filter(p=>{
+  if(category&&(pos?p.category:categoryKey(p.category))!==category)return false;
+  if(!term||categoryIntent)return true;
+  return normalizeSearch([labelOf(p),p.name,p.english,p.barcode].join(' ')).includes(term);
+ });
  if(!pos)list.sort((a,b)=>orderBy*(discounted(a,a.price)-discounted(b,b.price)));
  $('#cards').innerHTML=pos?list.map(p=>`<div class="product">${p.discount?`<b class="saleTag">−${p.discount}%</b>`:''}
  <img alt="" src="${esc(productPhoto(p))}"><h3>${esc(labelOf(p))}</h3>
@@ -116,6 +147,7 @@ function catalog(){
  if(pos)$('#category').onchange=catalog;
  $('#query').onkeydown=e=>{
   if(e.key==='Enter'){
+   if(!pos){e.preventDefault();$('#browse').focus();return;}
    const product=data.goods.find(p=>p.barcode===e.target.value.trim());
    if(!product)return pos?notify('الباركود غير موجود'):$('#browse').focus();
    changeQty(product.id);e.target.value='';catalog();
@@ -293,7 +325,8 @@ document.addEventListener('click',e=>{
  case 'remove':changeQty(id,0);break;
  case 'close':$('#popup').close();break;
  case 'login':case 'register':
-  modal(id==='dashboard'?localText('لوحة التحكم','Dashboard'):cmd==='login'?'تسجيل الدخول':'حساب عميل',form(cmd,(cmd==='register'?field('name','الاسم'):'')+field('email','البريد الإلكتروني','email')+field('password','كلمة المرور','password','minlength="8"'),cmd==='login'?'دخول':'تسجيل')+btn(cmd==='login'?'register':'login',cmd==='login'?'إنشاء حساب':'لديّ حساب','','soft'));break;
+  if(managementPortal)break;
+  modal(cmd==='login'?'تسجيل الدخول':'حساب عميل',form(cmd,(cmd==='register'?field('name','الاسم'):'')+field('email','البريد الإلكتروني','email')+field('password','كلمة المرور','password','minlength="8"'),cmd==='login'?'دخول':'تسجيل')+btn(cmd==='login'?'register':'login',cmd==='login'?'إنشاء حساب':'لديّ حساب','','soft'));break;
  case 'logout':api('logout');break;
  case 'gps':navigator.geolocation?.getCurrentPosition(p=>coordinates(p.coords.latitude,p.coords.longitude),()=>notify('تعذّر تحديد الموقع'));break;
  case 'map':mapPicker();break;

@@ -13,14 +13,17 @@ async function run() {
       barcode:'101',stock:8000,unit:'كجم',price:1600,bulk:1500,threshold:5,discount:10};
     const branch = {id:1,name:'رام الله',shopName:'قطاف',zone:'وسط',fee:1000,km:0,rate:360};
     const data = {token:'mock',branch:1,branches:[branch],me:null,orders:[],likes:[],
-      goods:[product,{...product,id:2,name:'حليب',category:'ألبان',discount:0}]};
+      goods:[product,{...product,id:2,name:'حليب',category:'ألبان',image:'glass_of_milk',discount:0},
+        {...product,id:3,name:'لحم بقري',category:'اللحوم',image:'basket',discount:0},
+        {...product,id:4,name:'خضار مع نكهة لحوم',category:'خضار',image:'carrot',discount:0}]};
     let submitted;
     await page.route('**/api.php*', async route => {
       if (route.request().method()==='POST') {
         submitted = route.request().postDataJSON();
         return route.fulfill({json:{error:'Test only'}});
       }
-      return route.fulfill({json:data});
+      const management = new URL(route.request().url()).searchParams.get('portal') === 'management';
+      return route.fulfill({json:management?{token:'test-management',me:null}:data});
     });
     await page.goto(process.env.STORE_URL || 'http://127.0.0.1:8387/market/');
     await page.waitForSelector('.product');
@@ -28,6 +31,15 @@ async function run() {
       await page.setViewportSize({width,height:900});
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Overflow at '+width);
     }
+    assert.equal(await page.locator('[data-id=dashboard]').count(),0);
+    assert(!((await page.locator('footer').textContent())||'').includes('undefined'));
+    assert(await page.evaluate(()=>document.fonts.ready.then(()=>document.fonts.check('700 16px Cairo','قطاف'))));
+    await page.fill('#query','لحوم');
+    assert.deepEqual(await page.locator('.product h3').allTextContents(),['لحم بقري']);
+    await page.fill('#query','');
+    await page.click('.hero [data-id=meat]');
+    assert.deepEqual(await page.locator('.product h3').allTextContents(),['لحم بقري']);
+    await page.click('#filters [data-id=""]');
     await page.fill('#query','فراوله');
     assert.equal(await page.locator('.product').count(),1);
     await page.fill('#query','');
@@ -57,8 +69,13 @@ async function run() {
     assert.equal(await page.locator('.mast details[open]').count(),0);
     data.branches=[]; data.goods=[];
     await page.reload();
-    await page.click('.utility [data-id=dashboard]');
-    await page.waitForSelector('#popup input[name=email]');
+    await page.waitForSelector('.noResults');
+    assert.equal(await page.getByText('لوحة التحكم',{exact:true}).count(),0);
+    const storefront = process.env.STORE_URL || 'http://127.0.0.1:8387/market/';
+    await page.goto(storefront+'?portal=management');
+    await page.waitForSelector('.management-signin input[name=email]');
+    assert.equal(await page.locator('.management-signin [data-cmd=register]').count(),0);
+    assert.equal(await page.locator('.board').count(),0);
     assert.deepEqual(errors,[]);
     console.log('Storefront checks passed');
   } finally {

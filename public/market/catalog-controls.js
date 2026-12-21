@@ -4,9 +4,12 @@ const requiredColumns=['name','category','barcode','unit','stock','cost','price'
 const optInput=(name,label,value='',attrs='')=>`<label>${label}<input name="${name}" value="${esc(value)}" ${attrs}></label>`;
 function productDialog(p){
  const val=(name,scale=1)=>p?p[name]/scale:'';
+ const departmentList=[...new Set(data.goods.map(item=>String(item.category??'').trim()).filter(Boolean))]
+  .sort((a,b)=>a.localeCompare(b,'ar')).map(name=>`<option value="${esc(name)}"></option>`).join('');
  modal(p?'تعديل صنف':'إضافة صنف',form(p?'productEdit':'product',
  (p?hidden('id',p.id):'')+field('name','اسم المنتج','text',`maxlength="90" value="${esc(p?.name)}"`)+
- field('category','القسم','text',`maxlength="60" value="${esc(p?.category)}"`)+
+ field('category','القسم','text',`maxlength="60" value="${esc(p?.category)}" list="product-departments"`)+
+ `<datalist id="product-departments">${departmentList}</datalist>`+
  field('barcode','رقم الباركود','text',`inputmode="numeric" pattern="[0-9]{1,45}" maxlength="45" dir="ltr" value="${esc(p?.barcode)}"`)+
  `<label>صورة من القائمة<select name="image">${options(Object.fromEntries(pictures.map(x=>[x,x])),p?.image||'basket')}</select></label>
  <label>صورة من الجهاز<input type="file" name="productFile" accept="image/png,image/jpeg,image/webp"></label>`+

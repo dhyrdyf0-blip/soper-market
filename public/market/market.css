@@ -139,3 +139,11 @@ dialog .wide{grid-column:1/-1}
  #adminDrawer button:focus-visible{outline:2px solid #f9cf68;outline-offset:-2px}
 }
 @media screen and (min-width:761px), print{#adminDrawer{display:none}}
+
+@font-face{font-family:Cairo;src:url('../cairo.woff2') format('woff2');font-style:normal;font-weight:400 900;font-display:swap}
+body{font-family:Cairo,Taj,Arial,sans-serif}
+.management-signin{display:grid;gap:17px;width:min(92%,445px);margin:clamp(32px,10vh,110px) auto;padding:clamp(19px,5vw,35px);background:white;border:1px solid #e1e9e5;border-radius:18px}
+.management-signin h1{font-size:25px}
+.management-signin .fields{grid-template-columns:1fr;margin:0}
+.management-signin .fields input{direction:ltr}
+.management-signin a{width:fit-content;color:#006b50;text-decoration:underline}

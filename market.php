@@ -7,7 +7,8 @@ header('Referrer-Policy: same-origin');
 date_default_timezone_set('Asia/Hebron');
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
-session_name('QITAF_MARKET');
+$managementPortal=($_GET['portal']??null)==='management';
+session_name($managementPortal?'QITAF_MANAGEMENT':'QITAF_MARKET');
 session_start(['cookie_httponly'=>true,'cookie_samesite'=>'Lax','cookie_secure'=>isset($_SERVER['HTTPS']),'use_strict_mode'=>true]);
 $_SESSION['token']??=bin2hex(random_bytes(24));
 function guard($ok,$msg='تحقق من البيانات المدخلة'){
@@ -38,8 +39,15 @@ function allow(...$roles){
  global $role;
  guard($role==='owner'||($role==='merchant'&&in_array('manager',$roles,true))||in_array($role,$roles,true),'لا تملك الصلاحية');
 }
+function staffRole(string $role): bool {
+ return in_array($role,['owner','merchant','manager','cashier','stock','driver'],true);
+}
 function member(){
- return q('SELECT id,name,role,branch,shop FROM members WHERE id=?',$_SESSION['member']??0)->fetch()?:null;
+ global $managementPortal;
+ $member=q('SELECT id,name,role,branch,shop FROM members WHERE id=?',$_SESSION['member']??0)->fetch();
+ if(!$member)return null;
+ // Keep pre-existing sessions or role changes from crossing the portal boundary.
+ return ($managementPortal ? staffRole($member['role']) : $member['role']==='customer') ? $member : null;
 }
 function entry($kind,$amount,$label,$receipt=null,$cost=0){
  global $b,$uid;
@@ -66,6 +74,14 @@ $db=marketDatabase();
  $action=$post?txt('action'):'view';
  if($post)guard(hash_equals($_SESSION['token'],$_SERVER['HTTP_X_CSRF']??''),'حدّث الصفحة');
  $me=member();$uid=$me['id']??null;$role=$me['role']??'guest';
+ if($managementPortal){
+  guard($action!=='register','حسابات الفريق تُنشأ من لوحة الإدارة.');
+  guard($me||in_array($action,['view','login','logout'],true),'سجّل الدخول بحساب الفريق.');
+  if(!$me&&$action==='view'){
+   echo json_encode(['token'=>$_SESSION['token'],'me'=>null]);
+   exit;
+  }
+ }
  $b=(int)($me['branch']??$in['branch']??0);
  if($action==='login'||$action==='register'||$action==='quote'||$action==='sale'){
   $key=hash('sha256',$action.'|'.$_SERVER['REMOTE_ADDR']);
@@ -84,8 +100,9 @@ $db=marketDatabase();
   $email=txt('email',160);$pw=txt('password',72);
   guard(filter_var($email,FILTER_VALIDATE_EMAIL)&&strlen($pw)>=8&&strlen($pw)<=72);
   if($action==='login'){
-   $row=q('SELECT id,hash FROM members WHERE email=?',$email)->fetch();
-   guard($row&&password_verify($pw,$row['hash']),'بيانات الدخول غير صحيحة');$id=$row['id'];
+   $row=q('SELECT id,hash,role FROM members WHERE email=?',$email)->fetch();
+   guard($row&&password_verify($pw,$row['hash'])
+    &&($managementPortal?staffRole($row['role']):$row['role']==='customer'),'بيانات الدخول غير صحيحة');$id=$row['id'];
   }else{
    $newRole='customer';
    if($action==='staff'){
@@ -215,6 +232,9 @@ $db=marketDatabase();
   }catch(Throwable $e){error_log('Market notification failed');}
  }
  $me=member();$role=$me['role']??'guest';$b=(int)($me['branch']??$b);
+ if($managementPortal&&!$me){
+  echo json_encode(['token'=>$_SESSION['token'],'me'=>null]);exit;
+ }
  $admin=in_array($role,['owner','manager','merchant']);
  $shops=q('SELECT id,name FROM shops')->fetchAll();
  $branches=q('SELECT b.*,s.name shopName FROM branches b JOIN shops s ON b.shop=s.id ORDER BY b.id')->fetchAll();

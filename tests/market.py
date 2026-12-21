@@ -1,14 +1,16 @@
 import json,urllib.request as u,urllib.error as err,http.cookiejar,uuid
+from urllib.parse import urlencode
 import getpass, os
 url='http://127.0.0.1:'+os.getenv('WEB_PORT','8080')+'/market/api.php'
 pw=getpass.getpass('Local owner password: ')
-def client():
+def client(management=False):
+ portal={'portal':'management'} if management else {}
  op=u.build_opener(u.HTTPCookieProcessor(http.cookiejar.CookieJar()))
- token=json.load(op.open(url))['token']
+ token=json.load(op.open(url+'?'+urlencode(portal)))['token']
  def call(action='',fail=False,branch=1,**kw):
   nonlocal token
   try:
-   res=json.load(op.open(u.Request(url+'?branch='+str(branch),json.dumps(dict(action=action,branch=branch,**kw)).encode() if action else None,{'X-CSRF':token})))
+   res=json.load(op.open(u.Request(url+'?'+urlencode(dict(branch=branch,**portal)),json.dumps(dict(action=action,branch=branch,**kw)).encode() if action else None,{'X-CSRF':token})))
   except err.HTTPError as ex:
    if fail:return
    print(action,ex.read().decode());raise
@@ -16,9 +18,12 @@ def client():
   token=res['token']
   return res
  return call
-owner=client()
+owner=client(management=True)
 login=lambda f,email:f('login',email=email+'@qitaf.local',password=pw)
 data=login(owner,'owner')
+assert client()()['me'] is None
+client()('login',email='owner@qitaf.local',password=pw,fail=True)
+client(management=True)('register',name='Test',email='wrong@qitaf.local',password=pw,fail=True)
 if data['shops']:
  raise SystemExit('Use only with an empty test database')
 # Test accounts are synthetic. Never run on a live system.
@@ -46,11 +51,11 @@ assert not guest()['orders']
 first=sale(guest,'delivery',{1:500,2:1000},3000)['receipt']['id']
 owner('stage',id=first,stage='ready')
 owner('stage',id=first,stage='route',driver=driver)
-d=client()
+d=client(management=True)
 assert login(d,'driver')['orders'][0]['id']==first
 d('finance',fail=True,kind='expense',amount=100,details='test')
 d('stage',id=first,stage='done')
-cash=client()
+cash=client(management=True)
 login(cash,'cashier')
 assert cash(branch=2)['branch']==1
 sale(cash,'pos',{1:500},800,fail=True)
@@ -59,7 +64,8 @@ sale(cash,'pos',{3:5000,1:500},2800)
 assert cash('close',amount=128)['shifts'][0]['expected']==12800
 assert owner()['goods'][0]['stock']==40000 and owner(branch=2)['goods'][0]['stock']==42000
 user=client()
-user('register',name='نور',email='client@qitaf.local',password=pw)
+assert user('register',name='نور',email='client@qitaf.local',password=pw)['me']['role']=='customer'
+client(management=True)('login',email='client@qitaf.local',password=pw,fail=True)
 second=sale(user,'pickup',{4:2000},1600)['receipt']['id']
 assert len(user()['orders'])==1
 for step in ['ready','done','returned']:owner('stage',id=second,stage=step)
@@ -73,7 +79,7 @@ owner('move',id=6,kind='damage',qty=.5,details='تالف')
 import base64,os
 from datetime import date
 owner('merchant',email='merchant@qitaf.local',password=pw,name='أحمد',shop=1)
-shop=client()
+shop=client(management=True)
 data=login(shop,'merchant')
 assert len(data['branches'])==2 and len(data['shops'])==1
 shop('finance',branch=3,kind='expense',amount=1,details='test',fail=True)

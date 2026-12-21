@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 const root=process.env.STORE_URL||'http://127.0.0.1:8387/market/';
-const endpoint=root+'api.php';
+const endpoint=root+'api.php?portal=management';
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
  try{
@@ -25,15 +25,15 @@ const endpoint=root+'api.php';
  assert(p);assert.equal(p.bulk,p.price);
  assert.match((await post('product',record,422)).error,/مستخدم/);
  assert.match((await post('productImport',{rows:[{row:2,values:{...record,barcode:'1234'}},{row:3,values:record}]},422)).error,/الصف 3/);
- d=await (await admin.request.get(endpoint+'?branch='+d.branch)).json();
+ d=await (await admin.request.get(endpoint+'&branch='+d.branch)).json();
  assert(!d.goods.some(x=>x.barcode==='1234'));
  const pixel='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/axcAAAAASUVORK5CYII=';
  await post('productEdit',{...record,id:p.id,description:'Revised description',imageData:pixel});
- const img=await admin.request.get(endpoint+'?productImage='+p.id);
+ const img=await admin.request.get(endpoint+'&productImage='+p.id);
  assert.equal(img.headers()['content-type'],'image/png');
  const dash=await admin.newPage();
  const errors=[];dash.on('pageerror',e=>errors.push(e.message));
- await dash.goto(root);
+ await dash.goto(root+'?portal=management');
  await dash.click('.sidebar-toggle');assert.equal(await dash.locator('#adminSide').isVisible(),false);
  await dash.click('.sidebar-toggle');await dash.click('#adminSide [data-id=goods]');
  await dash.click('[data-cmd=productImport]');

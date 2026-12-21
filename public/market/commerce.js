@@ -46,7 +46,7 @@ function orderTools(o,manager){
  return content;
 }
 async function auxiliary(action,values){
- const r=await fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':data.token},body:JSON.stringify({...values,action,branch:data.branch})});
+ const r=await fetch(marketApi(),{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':data.token},body:JSON.stringify({...values,action,branch:data.branch})});
  const out=await r.json();
  if(out.error)throw Error(out.error);
  return out;
