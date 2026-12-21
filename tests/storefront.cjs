@@ -85,9 +85,22 @@ async function run() {
     assert.equal(await page.locator('#cartPanel[open]').count(),0);
     assert.equal(await page.locator('.hero').evaluate(el=>getComputedStyle(el).animationName),'none');
 
-    await page.click('.mast summary');
-    await page.keyboard.press('Escape');
-    assert.equal(await page.locator('.mast details[open]').count(),0);
+    for(const width of [320,390,1366]){
+      await page.setViewportSize({width,height:820});
+      await page.click('.mast summary');
+      const menu=await page.locator('.mast .quick').evaluate(el=>{
+        const labels=[...el.querySelectorAll('button span')].slice(0,2);
+        const buttons=[...el.querySelectorAll('button')].slice(0,5);
+        const r=el.getBoundingClientRect();
+        return {fits:r.left>=0&&r.right<=innerWidth,singleLine:labels.every(x=>x.getBoundingClientRect().height<=parseFloat(getComputedStyle(x).lineHeight)+1),
+          heights:buttons.map(x=>x.getBoundingClientRect().height),labels:labels.map(x=>x.textContent)};
+      });
+      assert(menu.fits&&menu.singleLine,'Dropdown layout at '+width);
+      assert(menu.heights.every(h=>h===menu.heights[0]),'Dropdown rows have different heights');
+      assert.deepEqual(menu.labels,['الأقسام والمنتجات','العروض والتخفيضات']);
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('.mast details[open]').count(),0);
+    }
     data.goods=[];
     await page.reload();
     await page.waitForSelector('.hero [data-id=meat]');

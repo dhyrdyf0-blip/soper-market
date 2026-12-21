@@ -12,9 +12,10 @@
 .mast summary{display:grid;align-items:center;cursor:pointer;width:30px;height:40px}
 .mast summary::-webkit-details-marker{display:none}
 .mast summary span{width:22px;height:2px;background:currentColor;box-shadow:0 7px,0 -7px}
-.quick{position:absolute;top:46px;width:205px;padding:10px;border-radius:16px;border:1px solid var(--edge);background:var(--paper);box-shadow:0 14px 35px #103e3024}
-.storefront .quick button{color:var(--accent);background:none}
-.storefront .quick button{width:100%;justify-content:start}
+.quick{position:absolute;top:46px;width:min(248px,calc(100vw - 32px));padding:7px;border-radius:15px;border:1px solid var(--edge);background:var(--paper);box-shadow:0 14px 35px #103e3024}
+.storefront .quick button{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:44px;padding:8px 11px;border-radius:9px;color:var(--accent);background:none;text-align:start;font-size:15px;line-height:1.45;white-space:nowrap}
+.storefront .quick button i{flex:0 0 19px;width:19px;height:19px}
+.storefront .quick button span{flex:1;min-width:0;text-align:start;white-space:nowrap}
 .storefront .quick button:hover{background:var(--wash)}
 .mast .find{display:flex;align-items:center;gap:9px;padding-inline:16px;flex:1;min-width:140px;border:1px solid var(--edge);background:var(--wash);border-radius:15px;color:var(--accent);margin-inline-start:24px}
 .find input{background:none;border:0;outline:none;color:inherit;padding:13px 0;flex:1}
@@ -36,7 +37,6 @@
 .mast summary{background:#e6f6ee;width:40px;color:#086449;justify-items:center;border-radius:12px}
 .mast summary span{width:19px;box-shadow:0 6px,0 -6px}
 [dir=ltr] .mast details{order:1}
-.mast .quick{right:0}
 .storefront .mast .find{margin:0;background:#f2f6f4;border:0}
 .dark .mast .find{background:#22473e}
 .storefront .mast>button,.storefront .links button,.storefront footer button{background:none;color:inherit;padding:9px 3px}
@@ -146,7 +146,7 @@
  @keyframes showPanel{from{opacity:0;transform:translateY(8px)}}
 }
 [dir=ltr] .mast details{order:0}
-.mast .quick{right:auto;inset-inline-start:0;z-index:12;max-width:85vw}
+.mast .quick{inset-inline-start:0;z-index:12}
 .storefront .product .product-title{padding:0;background:none;color:inherit;font-weight:inherit;text-align:start}
 .product-hover{display:none;position:absolute;inset-inline:8px;inset-block-start:48px;z-index:2;pointer-events:none;padding:10px;border:1px solid var(--edge);border-radius:10px;background:var(--paper);overflow-wrap:anywhere;max-height:8em;overflow:hidden}
 @media(hover:hover){.product:hover .product-hover,.product:focus-within .product-hover{display:block}}
