@@ -59,7 +59,7 @@ async function commerceAction(cmd,id){
   if(cmd==='settle'||cmd==='paybill')modal('تسجيل سداد',form(cmd,hidden(cmd==='settle'?'period':'id',id)+field('amount','المبلغ بالشيكل','number')));
   if(cmd==='offer'){
    const p=lookup(id);
-   modal(esc(p.name),form('offer',hidden('id',id)+field('english','الاسم الإنجليزي','text',`value="${esc(p.english||englishNames[p.image]||p.name)}"`)+chosen('discount','الخصم % · صفر للإلغاء',p.discount)));
+   modal(esc(p.name),form('offer',hidden('id',id)+chosen('discount','الخصم % · صفر للإلغاء',p.discount)));
   }
   if(cmd==='proof'){
    const img=new Image();img.src=(await auxiliary('proof',{id})).image;img.style.width='100%';$('#attachment')?.replaceChildren(img);

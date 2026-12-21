@@ -4,7 +4,8 @@ const requiredColumns=['name','category','barcode','unit','stock','cost','price'
 const optInput=(name,label,value='',attrs='')=>`<label>${label}<input name="${name}" value="${esc(value)}" ${attrs}></label>`;
 function productDialog(p){
  const val=(name,scale=1)=>p?p[name]/scale:'';
- const departmentList=[...new Set(data.goods.map(item=>String(item.category??'').trim()).filter(Boolean))]
+ const departmentList=[...new Set([...categoryKinds.map(kind=>kind[1]),
+  ...data.goods.map(item=>String(item.category??'').trim()).filter(Boolean)])]
   .sort((a,b)=>a.localeCompare(b,'ar')).map(name=>`<option value="${esc(name)}"></option>`).join('');
  modal(p?'تعديل صنف':'إضافة صنف',form(p?'productEdit':'product',
  (p?hidden('id',p.id):'')+field('name','اسم المنتج','text',`maxlength="90" value="${esc(p?.name)}"`)+
@@ -26,7 +27,7 @@ let sheetRows=[];
 function importDialog(){
  sheetRows=[];
  modal('استيراد الأصناف',`<p>اختر أول ورقة من ملف Excel بصيغة XLSX أو CSV. صف العناوين أولًا؛ احفظ عمود الباركود كنص إذا بدأ بصفر.</p>
- <div class="tools">${btn('productTemplate','تنزيل قالب CSV','','soft')}</div>
+ <div class="tools">${btn('productTemplate','تنزيل قالب جدول البيانات','','soft')}</div>
  <label>ملف الأصناف<input id="productSheet" type="file" accept=".xlsx,.csv"></label><div id="productMapping"></div>`);
 }
 function productTemplate(){
@@ -75,13 +76,12 @@ function gramsForBudget(p,cents){
  return best;
 }
 function productDetails(p){
- const t=localText;
- modal(esc(labelOf(p)),`<img class="detail-image" src="${esc(productPhoto(p))}" alt=""><p>${esc(p.description||t('لا يوجد وصف','No description'))}</p>
- <p>${esc(p.category)} · ${esc(p.unit)} · ${t('المتاح','Available')}: ${p.stock/1000} · ${money(discounted(p,p.price),cur)}</p>
+ modal(esc(labelOf(p)),`<img class="detail-image" src="${esc(productPhoto(p))}" alt=""><p>${esc(p.description||'لا يوجد وصف')}</p>
+ <p>${esc(p.category)} · ${esc(p.unit)} · المتاح: ${p.stock/1000} · ${money(discounted(p,p.price),cur)}</p>
  ${p.stock&&valid(p)?form('pickProduct',hidden('id',p.id)+
- (p.unit==='كجم'?select('mode',t('اختيار حسب','Choose by'),{weight:t('الوزن','Weight'),amount:t('المبلغ بالشيكل','Budget in ILS')}):'')+
- optInput('selection',t('الكمية','Quantity'),(cart[p.id]||0)/1000|| (p.unit==='كجم'?.5:1),`type="number" min="${p.unit==='كجم'?'.001':1}" step="${p.unit==='كجم'?'.001':1}" required`)+
- '<output id="pickEstimate" aria-live="polite"></output>',t('تحديث السلة','Update cart')):''}`);
+ (p.unit==='كجم'?select('mode','اختيار حسب',{weight:'الوزن',amount:'المبلغ بالشيكل'}):'')+
+ optInput('selection','الكمية',(cart[p.id]||0)/1000|| (p.unit==='كجم'?.5:1),`type="number" min="${p.unit==='كجم'?'.001':1}" step="${p.unit==='كجم'?'.001':1}" required`)+
+ '<output id="pickEstimate" aria-live="polite"></output>','تحديث السلة'):''}`);
  const f=$('form[data-form=pickProduct]');
  if(!f)return;
  const estimate=()=>{
@@ -90,7 +90,7 @@ function productDetails(p){
   f.elements.selection.min=f.elements.selection.step;
   const n=Number(f.elements.selection.value);
   const grams=byAmount?gramsForBudget(p,Math.round(n*100)):Math.round(n*1000);
-  $('#pickEstimate').textContent=grams>0&&grams<=p.stock&&productAmount(p,grams)>0?`${grams/1000} ${p.unit} · ${money(productAmount(p,grams),cur)}`:t('تحقق من القيمة والكمية المتاحة','Check the amount and stock');
+  $('#pickEstimate').textContent=grams>0&&grams<=p.stock&&productAmount(p,grams)>0?`${grams/1000} ${p.unit} · ${money(productAmount(p,grams),cur)}`:'تحقق من القيمة والكمية المتاحة';
   return grams;
  };
  f.addEventListener('input',estimate);f.addEventListener('change',estimate);f.pickGrams=estimate;estimate();

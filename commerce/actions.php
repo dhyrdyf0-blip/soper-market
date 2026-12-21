@@ -25,7 +25,7 @@ case 'settle':
  entry('settle',$amount,$period);break;
 case 'offer':
  allow('manager');
- q('UPDATE goods SET discount=?,english=? WHERE branch=? AND id=?',num('discount',0,1,99),txt('english'),$b,num('id',1,1));break;
+ q('UPDATE goods SET discount=? WHERE branch=? AND id=?',num('discount',0,1,99),$b,num('id',1,1));break;
 case 'like':
  guard($role==='customer');$id=num('id',1,1);
  guard(q('SELECT id FROM goods WHERE branch=? AND id=?',$b,$id)->fetchColumn());

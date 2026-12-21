@@ -1,7 +1,7 @@
 const release = '';
 const shell = 'qitaf-shell-' + (release || '8-dev');
 const assets = [
-  './', 'market.js', 'catalog-controls.js', 'spreadsheet.js', '../qitaf-en.svg', 'store.js', 'commerce.js', 'market.css', 'storefront.css',
+  './', 'market.js', 'catalog-controls.js', 'spreadsheet.js', 'store.js', 'commerce.js', 'market.css', 'storefront.css',
   'hero.css', 'qitaf-produce-hero.webp', 'header.js', 'footer.js', 'products.js', 'hero.js', 'cart.js',
   '../broccoli.png', '../carrot.png', '../avocado.png', '../tomato.png',
   '../strawberry.png', 'leaflet.css', 'leaflet.js', '../style.css', '../qitaf.svg',
