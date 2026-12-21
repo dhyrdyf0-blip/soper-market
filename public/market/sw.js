@@ -1,7 +1,7 @@
-const shell = 'qitaf-shell-6';
+const shell = 'qitaf-shell-7';
 const assets = [
   './', 'market.js', 'catalog-controls.js', 'spreadsheet.js', '../qitaf-en.svg', 'store.js', 'commerce.js', 'market.css', 'storefront.css',
-  'hero.css', 'header.js', 'footer.js', 'products.js', 'hero.js', 'cart.js',
+  'hero.css', 'qitaf-produce-hero.webp', 'header.js', 'footer.js', 'products.js', 'hero.js', 'cart.js',
   '../broccoli.png', '../carrot.png', '../avocado.png', '../tomato.png',
   '../strawberry.png', 'leaflet.css', 'leaflet.js', '../style.css', '../qitaf.svg',
   '../cairo.woff2', '../500.woff2', '../700.woff2', '../900.woff2'
