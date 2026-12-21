@@ -11,6 +11,7 @@ import ssl
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 DOMAIN = "qitaf.wuaze.com"
@@ -75,36 +76,101 @@ def choose_webroot(ftp):
     raise ValueError("No writable InfinityFree web root found")
 
 
-def deploy(dst):
-    with ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=35) as ftp:
-        ftp.connect(os.environ["FTP_SERVER"], 21)
-        ftp.login(os.environ["FTP_USERNAME"], os.environ["FTP_PASSWORD"])
-        ftp.prot_p()
-        choose_webroot(ftp)
-        root = ftp.pwd()
-        for path in sorted((p for p in dst.rglob("*") if p.is_dir()), key=lambda p: len(p.parts)):
-            relative = path.relative_to(dst).as_posix()
+class FTPSession:
+    """Retry interrupted transfers from the current file, not the full package."""
+
+    def __init__(self):
+        self.ftp = None
+        self.root = None
+
+    def connect(self):
+        ftp = ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=35)
+        try:
+            ftp.connect(os.environ["FTP_SERVER"], 21)
+            ftp.auth()
+            ftp.login(os.environ["FTP_USERNAME"], os.environ["FTP_PASSWORD"])
+            ftp.prot_p()
+            if self.root is None:
+                choose_webroot(ftp)
+                self.root = ftp.pwd()
+            else:
+                ftp.cwd(self.root)
+        except (ftplib.Error, OSError, EOFError, ValueError):
+            ftp.close()
+            raise
+        self.ftp = ftp
+
+    def close(self):
+        if self.ftp is not None:
+            ftp, self.ftp = self.ftp, None
+            ftp.close()
+
+    def run(self, label, operation):
+        for delay in (2, 4, 8, 12, 20, None):
             try:
-                ftp.mkd(relative)
+                if self.ftp is None:
+                    self.connect()
+                return operation(self.ftp)
+            except (ftplib.error_temp, OSError, EOFError) as exc:
+                if isinstance(exc, ssl.SSLCertVerificationError) or delay is None:
+                    raise
+                self.close()
+                print(f"Transfer interrupted at {label}; retrying in {delay}s.", flush=True)
+                time.sleep(delay)
+
+
+def remote_contents(ftp, name):
+    data = io.BytesIO()
+    try:
+        ftp.retrbinary("RETR " + name, data.write)
+    except ftplib.error_perm as exc:
+        if str(exc).startswith("550"):
+            return None
+        raise
+    return data.getvalue()
+
+
+def deploy(dst):
+    session = FTPSession()
+    priority = [".htaccess", "commerce/.htaccess"]
+    secret = "commerce/infinityfree.local.php"
+    paths = [p.relative_to(dst).as_posix() for p in sorted(dst.rglob("*")) if p.is_file()]
+    order = priority + [p for p in paths if p not in {*priority, "index.php"}] + ["index.php"]
+    directories = set()
+    transferred = reused = 0
+
+    def send_file(ftp, name, content):
+        for path in reversed(Path(name).parents):
+            directory = path.as_posix()
+            if directory == "." or directory in directories:
+                continue
+            try:
+                ftp.mkd(directory)
             except ftplib.error_perm:
-                ftp.cwd(relative)
-                ftp.cwd(root)
-        # Protect server-side configuration before uploading it. Publish the entry point last.
-        priority = [".htaccess", "commerce/.htaccess"]
-        paths = [p.relative_to(dst).as_posix() for p in sorted(dst.rglob("*")) if p.is_file()]
-        order = priority + [p for p in paths if p not in {*priority, "index.php"}] + ["index.php"]
+                ftp.cwd(directory)
+                ftp.cwd(session.root)
+            directories.add(directory)
+        # Do not download the hosted database configuration. Always upload it only
+        # after the enclosing access guard has been verified.
+        if name != secret and remote_contents(ftp, name) == content:
+            return False
+        ftp.storbinary("STOR " + name, io.BytesIO(content))
+        if name in priority or name == "index.php":
+            if remote_contents(ftp, name) != content:
+                raise ValueError("Access protection or entry point could not be verified over FTP")
+        return True
+
+    try:
         for name in order:
-            with (dst / name).open("rb") as content:
-                ftp.storbinary("STOR " + name, content)
-            if name in priority:
-                check = io.BytesIO()
-                ftp.retrbinary("RETR " + name, check.write)
-                if check.getvalue() != (dst / name).read_bytes():
-                    raise ValueError("Access protection could not be verified over FTP")
-        ftp.voidcmd("TYPE I")
-        if ftp.size("index.php") != (dst / "index.php").stat().st_size:
-            raise ValueError("Deployed entry point size does not match")
-        print(f"Uploaded {len(order)} files via encrypted FTP for {DOMAIN}. No files were deleted.")
+            payload = (dst / name).read_bytes()
+            changed = session.run(name, lambda ftp: send_file(ftp, name, payload))
+            transferred += int(changed)
+            reused += int(not changed)
+            if name != secret:
+                print(f"{'Uploaded' if changed else 'Already current'} {name}", flush=True)
+    finally:
+        session.close()
+    print(f"Verified Qitaf deployment for {DOMAIN}: {transferred} uploaded, {reused} already current, {len(order)} total. No files were deleted.")
 
 
 def main():
