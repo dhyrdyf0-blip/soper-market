@@ -55,8 +55,37 @@ def package(dst, db):
         if path.suffix in {".png", ".svg", ".woff2", ".css"} or path.name == "cairo-OFL.txt":
             shutil.copy2(path, public / path.name)
     shutil.copytree(ROOT / "public" / "market", public / "market", ignore=shutil.ignore_patterns("*.mjs"))
-    (public / "market" / ".htaccess").write_text("DirectoryIndex index.html\n")
-    (dst / "index.php").write_text("<?php header('Location: /public/market/', true, 302); exit;\n")
+    market = public / "market"
+    # Version the public bundle from its deployed contents, not request/session data.
+    from hashlib import sha256
+    digest = sha256()
+    for path in sorted(p for p in public.rglob("*") if p.is_file()):
+        digest.update(path.relative_to(public).as_posix().encode() + b"\0")
+        digest.update(sha256(path.read_bytes()).digest())
+    version = digest.hexdigest()[:12]
+    index = market / "index.html"
+    index.write_text(re.sub(
+        r'((?:src|href)=")([./A-Za-z0-9_-]+\.(?:css|js|webmanifest))(")',
+        lambda m: m[1] + m[2] + "?v=" + version + m[3],
+        index.read_text(encoding="utf-8"), flags=re.ASCII
+    ), encoding="utf-8")
+    worker = market / "sw.js"
+    worker.write_text(worker.read_text(encoding="utf-8").replace(
+        "const release = '';", f"const release = '{version}';", 1
+    ), encoding="utf-8")
+    (market / ".htaccess").write_text(
+        'DirectoryIndex index.html\n'
+        '<FilesMatch "^(index\\.html|sw\\.js)$">\n'
+        '  <IfModule mod_headers.c>\n'
+        '    Header always set Cache-Control "no-cache, must-revalidate"\n'
+        '  </IfModule>\n'
+        '</FilesMatch>\n'
+    )
+    (dst / "index.php").write_text(
+        "<?php header('Cache-Control: no-store'); "
+        f"header('Location: /public/market/?v={version}' . "
+        "(($_GET['portal'] ?? '') === 'management' ? '&portal=management' : ''), true, 302); exit;\n"
+    )
     (dst / ".htaccess").write_text(
         'DirectoryIndex index.php\n'
         '<FilesMatch "^(market|notifications)\\.php$">\n'
@@ -132,10 +161,11 @@ def remote_contents(ftp, name):
 
 def deploy(dst):
     session = FTPSession()
-    priority = [".htaccess", "commerce/.htaccess"]
+    priority = [".htaccess", "commerce/.htaccess", "public/market/.htaccess"]
     secret = "commerce/infinityfree.local.php"
     paths = [p.relative_to(dst).as_posix() for p in sorted(dst.rglob("*")) if p.is_file()]
-    order = priority + [p for p in paths if p not in {*priority, "index.php"}] + ["index.php"]
+    entrypoints = ["public/market/index.html", "public/market/sw.js", "index.php"]
+    order = priority + [p for p in paths if p not in {*priority, *entrypoints}] + entrypoints
     directories = set()
     transferred = reused = 0
 

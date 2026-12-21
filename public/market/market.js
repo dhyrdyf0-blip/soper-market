@@ -393,6 +393,6 @@ document.addEventListener('submit',async e=>{
  if(body.stage==='returned'&&!confirm('إرجاع الفاتورة كاملة وإعادة البضاعة للمخزون؟'))return;
  api(action,body);
 });
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 api();
 
